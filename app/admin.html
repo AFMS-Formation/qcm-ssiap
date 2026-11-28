@@ -40,6 +40,36 @@
   .dup-row button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit}
   .dup-row .dup-del{color:var(--ko);border-color:#f0c9c9}
   .dup-row .dup-go{color:var(--accent)}
+  /* ---- responsive console formateur ---- */
+  .jump #goto{text-align:center}
+  @media (max-width:900px){
+    .adminbar{flex-wrap:wrap}
+    .prog-wrap{flex:1 1 100%;order:3}
+  }
+  @media (max-width:600px){
+    .jump{display:flex;flex-wrap:wrap}
+    .jump #prev,.jump #next{flex:0 0 52px;min-height:46px}
+    .jump #goto{flex:1 1 0;min-width:0;width:auto !important;min-height:46px;font-size:16px}
+    .jump .search-wrap{flex:1 1 100%}
+    .jump #search{font-size:16px;padding-top:12px;padding-bottom:12px}
+    .jump > label{flex:1 1 calc(50% - 6px);display:flex;align-items:center;gap:8px;min-height:40px;font-size:13px !important;
+      border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface)}
+    .jump > label input{width:18px;height:18px;flex:0 0 auto}
+    #q-text{font-size:17px;padding:10px 12px !important}
+    .metaline{display:flex;flex-wrap:wrap}
+    .metaline .btn{flex:1 1 calc(50% - 6px);min-height:44px;margin-left:0 !important}
+    #just{font-size:16px;min-height:120px}
+    .admin-opt{min-height:48px}
+    .adminbar .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #btn-new{grid-column:1/-1}
+    #access-codes{padding:12px !important}
+    #access-codes .btn,#copy-link{min-height:44px}
+    .foot-note{font-size:11.5px}
+  }
+  @media (min-width:601px) and (max-width:900px){
+    .jump{flex-wrap:wrap}
+    .search-wrap{min-width:100% !important;order:5}
+  }
 </style>
 </head>
 <body>
@@ -61,7 +91,7 @@
 <main class="wrap">
   <div style="text-align:center;margin:4px 0 16px">
     <a class="site-logo" href="https://www.afms-formation.fr/" target="_blank" rel="noopener" title="AFMS Formation — site officiel" aria-label="AFMS Formation — site officiel">
-      <img src="https://www.afms-formation.fr/assets/img/logo-afms.png" alt="AFMS Formation" width="2000" height="2000" decoding="async">
+      <img src="assets/logo-afms.png" alt="AFMS Formation" width="1000" height="223" decoding="async">
     </a>
   </div>
   <div id="access-codes" style="background:var(--accent-soft);border:1px solid #cdd9fb;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;display:none">
@@ -152,6 +182,7 @@
 <script src="admin-config.js"></script>
 <script src="access-config.js"></script>
 <script src="access.js"></script>
+<script src="select.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

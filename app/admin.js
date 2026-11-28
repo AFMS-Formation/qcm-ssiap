@@ -159,6 +159,7 @@ function render(){
     const ts=$("#q-theme");
     ts.innerHTML = '<option value="">— non classé —</option>' + themes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
     ts.value = r.theme || q.theme || "";
+    if(window.QDD) QDD.sync(ts);
   }
   const custom = CUSTOM_IDS.has(q.id);
   $("#btn-del").style.display = del ? "none" : "";

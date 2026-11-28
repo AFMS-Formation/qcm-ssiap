@@ -98,6 +98,7 @@ function applyLevelUI(){
   sel.innerHTML = '<option value="all">Tous les thèmes</option>' +
     themes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
   sel.value = cfg.theme;
+  if(window.QDD) QDD.sync(sel);
   refreshPool();
   updatePoolHint();
 }
