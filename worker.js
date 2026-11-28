@@ -9,7 +9,11 @@
    Secrets (à créer dans Cloudflare → Worker → Settings → Variables and Secrets, type « Secret ») :
      ADMIN_PASSWORD  mot de passe de la console formateur
      ACCESS_SECRET   chaîne aléatoire longue servant à signer les liens (ex. openssl rand -hex 32)
-   Variable (dans wrangler.jsonc) : LINK_DAYS = durée de validité d'un lien, en jours.
+   Variables (dans wrangler.jsonc) :
+     LINK_DAYS        durée de validité d'un lien, en jours
+     SITE_LABEL       "QCM" ou "QCU" (texte des pages d'erreur)
+     STRICT_URL_TOKEN "1" = la page d'accueil exige le jeton DANS l'URL à chaque visite (pas de mémorisation d'un appareil)
+                      et le cookie n'est qu'un cookie de session ; sinon cookie valable jusqu'à l'expiration du lien
 
    Sans ces deux secrets, le site refuse tout (fail-closed).
    ============================================================ */
@@ -18,7 +22,7 @@ const COOKIE_LEARNER = "qcm_acces";
 const COOKIE_ADMIN = "qcm_admin";
 const ADMIN_SESSION_MS = 12 * 3600 * 1000;           // session formateur : 12 h
 const DAY_MS = 86400000;
-const NO_STORE = [/^\/data\//, /^\/answers\.js$/, /^\/questions\.js$/];   // jamais de copie en cache
+const NO_STORE = [/^\/data\//, /^\/answers\.js$/, /^\/questions\.js$/, /^\/dupes\.js$/];   // jamais de copie en cache
 const enc = new TextEncoder();
 
 /* ---------- utilitaires crypto ---------- */
@@ -87,8 +91,9 @@ function getCookie(req, name) {
   }
   return null;
 }
-function cookie(name, value, maxAgeSec) {
-  return `${name}=${value}; Path=/; Max-Age=${Math.max(0, Math.floor(maxAgeSec))}; HttpOnly; Secure; SameSite=Lax`;
+function cookie(name, value, maxAgeSec) {          // maxAgeSec = null -> cookie de session (disparaît à la fermeture du navigateur)
+  const age = maxAgeSec == null ? "" : `; Max-Age=${Math.max(0, Math.floor(maxAgeSec))}`;
+  return `${name}=${value}; Path=/${age}; HttpOnly; Secure; SameSite=Lax`;
 }
 const SEC_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -123,8 +128,8 @@ function shell(title, inner) {
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${PAGE_CSS}</style></head><body><div class="card">${inner}</div></body></html>`;
 }
-const gatePage = (msg) => html(403, shell("Accès réservé",
-  `<div class="ico">S</div><h1>🔒 Accès réservé</h1><p>${escapeHtml(msg || "Ce QCM est accessible via le lien fourni par ton formateur. Ouvre ce lien pour accéder à l'entraînement.")}</p>`));
+const gatePage = (msg, label = "QCM") => html(403, shell("Accès réservé",
+  `<div class="ico">S</div><h1>🔒 Accès réservé</h1><p>${escapeHtml(msg || `Ce ${label} est accessible via le lien fourni par ton formateur. Ouvre ce lien pour accéder à l'entraînement.`)}</p>`));
 const loginPage = (err, status = 401) => html(status, shell("Console formateur",
   `<div class="ico">✓</div><h1>🔒 Console formateur</h1><p>Accès réservé aux formateurs.</p>
 <form method="POST" action="/admin/login"><input type="password" name="password" placeholder="Mot de passe" autocomplete="current-password" autofocus required>
@@ -204,17 +209,26 @@ export default {
     }
 
     /* --- apprenants : lien signé → cookie --- */
+    const label = env.SITE_LABEL || "QCM";
+    const strict = env.STRICT_URL_TOKEN === "1";
     const tok = url.searchParams.get("acces");
     if (tok) {
       const v = await verifyToken(env.ACCESS_SECRET, tok);
-      if (!v) return gatePage("Ce lien est invalide ou a expiré. Demande un nouveau lien à ton formateur.");
+      if (!v) return gatePage("Ce lien est invalide ou a expiré. Demande un nouveau lien à ton formateur.", label);
+      const setCookie = cookie(COOKIE_LEARNER, tok, strict ? null : (v.expiryDay * DAY_MS - Date.now()) / 1000);
+      if (strict) {                                              // le jeton reste dans l'URL : on sert directement la page
+        const res = await serveAsset(req, env, path);
+        res.headers.append("Set-Cookie", setCookie);
+        return res;
+      }
       const clean = new URL(url); clean.searchParams.delete("acces");
       const res = new Response(null, { status: 302, headers: { Location: clean.pathname + clean.search, "Cache-Control": "no-store" } });
-      res.headers.append("Set-Cookie", cookie(COOKIE_LEARNER, tok, (v.expiryDay * DAY_MS - Date.now()) / 1000));
+      res.headers.append("Set-Cookie", setCookie);
       return res;
     }
+    const isDocument = path === "/" || lower === "/index.html" || lower === "/index";
     const learnerOk = !!(await verifyToken(env.ACCESS_SECRET, getCookie(req, COOKIE_LEARNER)));
-    if (learnerOk || isAdmin) return serveAsset(req, env, path);
-    return gatePage();
+    if (isAdmin || (learnerOk && !(strict && isDocument))) return serveAsset(req, env, path);
+    return gatePage(null, label);
   },
 };
