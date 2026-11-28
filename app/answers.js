@@ -1,6 +1,5 @@
-// Clé de correction QCM SSIAP 1 — answer = LISTE d'index 0-based (barres vertes QuizzBox).
-// Justifications réglementaires + mnémo ajoutées le 2026-09-23 (réf. arrêté 02/05/2005 SSIAP,
-// règlement ERP 25/06/1980, arrêté IGH 30/12/2011, CCH, Code du travail).
+// Clé de correction QCM SSIAP 1 — answer = LISTE d'index 0-based.
+// Exporté depuis la console formateur le 28/11/2026 11:15:53.
 window.QCM_ANSWERS = {
  "9939538ef6": {
   "answer": [
@@ -415,8 +414,8 @@ window.QCM_ANSWERS = {
  },
  "48b6182337": {
   "answer": [
-   0,
-   2
+   2,
+   4
   ],
   "justification": "Les dispositifs de coupure d'urgence électrique doivent être accessibles et faciles à atteindre par les services de secours pour couper rapidement l'énergie."
  },
@@ -632,7 +631,7 @@ window.QCM_ANSWERS = {
  },
  "b2489ad643": {
   "answer": [
-   1
+   2
   ],
   "justification": "Un IGH est équipé de colonnes humides (en charge) à partir de plus de 28 m."
  },
@@ -922,6 +921,7 @@ window.QCM_ANSWERS = {
  },
  "ba23e4ce88": {
   "answer": [
+   0,
    1,
    3,
    5
