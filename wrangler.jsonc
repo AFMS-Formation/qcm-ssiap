@@ -1,0 +1,9 @@
+{
+  // Déploiement Cloudflare Workers (fichiers statiques) : le site est le dossier "app".
+  // Le nom du Worker donne l'adresse : https://qcm-ssiap.<compte>.workers.dev
+  "name": "qcm-ssiap",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./app"
+  }
+}
