@@ -11,7 +11,7 @@ const QUESTION_TIME = 60;               // secondes par question
 /* ---- deux niveaux, deux banques SÉPARÉES (jamais mélangées) ---- */
 const LEVELS = {
   1: { label:"SSIAP 1", exam:30,
-       questions: window.QCM_QUESTIONS  || [], answers: window.QCM_ANSWERS  || {}, themes: [] },
+       questions: window.QCM_QUESTIONS  || [], answers: window.QCM_ANSWERS  || {}, themes: window.QCM_THEMES || [] },
   2: { label:"SSIAP 2", exam:30,   // nb de questions de l'examen blanc SSIAP 2 : à confirmer
        questions: window.QCM2_QUESTIONS || [], answers: window.QCM2_ANSWERS || {}, themes: window.QCM2_THEMES || [] },
 };

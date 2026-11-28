@@ -16,7 +16,7 @@ const asList=v=> v==null ? [] : (Array.isArray(v)? v.slice() : [v]);
 const LEVELS = {
   1: { label:"SSIAP 1", Q:window.QCM_QUESTIONS||[],  SEED:window.QCM_ANSWERS||{},
        LS:"qcm_ssiap1_answers_edits_v1", CUSTOM:"qcm_ssiap1_custom_v1", DEL:"qcm_ssiap1_deleted_v1",
-       file:"answers-ssiap1.js", varName:"QCM_ANSWERS",  themes:[] },
+       file:"answers-ssiap1.js", varName:"QCM_ANSWERS",  themes:window.QCM_THEMES||[] },
   2: { label:"SSIAP 2", Q:window.QCM2_QUESTIONS||[], SEED:window.QCM2_ANSWERS||{},
        LS:"qcm_ssiap2_answers_edits_v1", CUSTOM:"qcm_ssiap2_custom_v1", DEL:"qcm_ssiap2_deleted_v1",
        file:"answers-ssiap2.js", varName:"QCM2_ANSWERS", themes:window.QCM2_THEMES||[] },
