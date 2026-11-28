@@ -6,13 +6,18 @@
 (() => {
 "use strict";
 
-const QUESTIONS = window.QCM_QUESTIONS || [];
-const ANSWERS   = window.QCM_ANSWERS   || {};
 const QUESTION_TIME = 60;               // secondes par question
-const EXAM_COUNT = 30;                  // examen blanc SSIAP 1
+
+/* ---- deux niveaux, deux banques SÉPARÉES (jamais mélangées) ---- */
+const LEVELS = {
+  1: { label:"SSIAP 1", exam:30,
+       questions: window.QCM_QUESTIONS  || [], answers: window.QCM_ANSWERS  || {}, themes: [] },
+  2: { label:"SSIAP 2", exam:30,   // nb de questions de l'examen blanc SSIAP 2 : à confirmer
+       questions: window.QCM2_QUESTIONS || [], answers: window.QCM2_ANSWERS || {}, themes: window.QCM2_THEMES || [] },
+};
 
 /* ---- fusionne corpus + corrections ---- */
-function enrich(q){
+function enrich(q, ANSWERS){
   const a = ANSWERS[q.id] || {};
   let ans = (a.answer !== undefined ? a.answer : null);
   if(ans!=null && !Array.isArray(ans)) ans=[ans];   // tolère un entier isolé
@@ -20,16 +25,33 @@ function enrich(q){
     ...q,
     intitule: (a.intitule ?? q.intitule),
     options: (a.options ?? q.options),
+    theme: (a.theme ?? q.theme ?? ""),
     answer: ans,                                     // tableau d'index 0-based, ou null
     justification: (a.justification ?? ""),
   };
 }
-const isDeleted = id => ANSWERS[id] && ANSWERS[id].deleted;
-const POOL = QUESTIONS.filter(q => !isDeleted(q.id)).map(enrich);
-const READY = POOL.filter(q => Array.isArray(q.answer) && q.answer.length>0);
+function buildPool(lv){
+  const L = LEVELS[lv];
+  const isDeleted = id => L.answers[id] && L.answers[id].deleted;
+  // questions du corpus + questions ajoutées à la main (présentes seulement dans answers)
+  const known = new Set(L.questions.map(q=>q.id));
+  const extra = Object.entries(L.answers)
+    .filter(([id,a]) => !known.has(id) && a.options && a.intitule && !a.deleted)
+    .map(([id,a]) => ({id, intitule:a.intitule, options:a.options}));
+  return L.questions.concat(extra).filter(q => !isDeleted(q.id)).map(q => enrich(q, L.answers));
+}
+const POOLS = { 1: buildPool(1), 2: buildPool(2) };
+// POOL = banque du niveau choisi (filtrée par thème en SSIAP 2) ; READY = celles qui ont une correction
+let POOL = POOLS[1], READY = [];
+function refreshPool(){
+  const all = POOLS[cfg.level];
+  POOL = (cfg.theme && cfg.theme!=="all") ? all.filter(q=>q.theme===cfg.theme) : all;
+  READY = POOL.filter(q => Array.isArray(q.answer) && q.answer.length>0);
+}
+const examCount = () => LEVELS[cfg.level].exam;
 
 /* ---- état de session ---- */
-const cfg = { len:10, format:"revision" };
+const cfg = { len:10, format:"revision", level:1, theme:"all" };
 let quiz = null;
 
 /* ---- utilitaires ---- */
@@ -48,16 +70,36 @@ function updatePoolHint(){
     ? " ⚠︎ Corrections non chargées : mode aperçu."
     : "";
   let avail;
+  const lbl = LEVELS[cfg.level].label;
   if(cfg.format==="examen"){
-    avail = Math.min(EXAM_COUNT, POOL.length);
+    avail = Math.min(examCount(), POOL.length);
     $("#pool-hint").textContent =
       `Examen : ${avail} questions tirées parmi ${POOL.length} disponibles.`+warn;
   }else{
     avail = POOL.length;
-    $("#pool-hint").textContent =
-      `${avail} question${avail>1?"s":""} disponible${avail>1?"s":""} dans la banque.`+warn;
+    $("#pool-hint").textContent = avail===0
+      ? `La banque ${lbl} est en cours de préparation : aucune question disponible pour le moment.`
+      : `${avail} question${avail>1?"s":""} disponible${avail>1?"s":""} dans la banque ${lbl}.`+warn;
   }
   $("#btn-generate").disabled = avail===0;
+}
+
+/* choix du niveau (onglets SSIAP 1 / SSIAP 2) */
+function applyLevelUI(){
+  const lv = LEVELS[cfg.level];
+  $$(".lvl-name").forEach(el=>{ el.textContent = lv.label; });
+  document.title = `QCM ${lv.label} — Entraînement`;
+  $$("#lvl-seg button").forEach(b=>b.classList.toggle("on", b.dataset.lvl===String(cfg.level)));
+  // filtre par thème : uniquement si le niveau en définit
+  const themes = lv.themes || [];
+  const box = $("#theme-field");
+  box.classList.toggle("hidden", themes.length===0);
+  const sel = $("#theme-sel");
+  sel.innerHTML = '<option value="all">Tous les thèmes</option>' +
+    themes.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("");
+  sel.value = cfg.theme;
+  refreshPool();
+  updatePoolHint();
 }
 
 /* segmented controls */
@@ -74,7 +116,7 @@ function bindSeg(sel, key, cast){
 function startQuiz(){
   let selected;
   if(cfg.format==="examen"){
-    selected = shuffle(POOL).slice(0, Math.min(EXAM_COUNT, POOL.length));
+    selected = shuffle(POOL).slice(0, Math.min(examCount(), POOL.length));
   }else{
     const n = cfg.len==="max" ? POOL.length : Math.min(parseInt(cfg.len,10), POOL.length);
     selected = shuffle(POOL).slice(0, n);
@@ -245,7 +287,7 @@ function finishQuiz(){
 
 function buildPrintBlock(good,scored){
   const blk=$("#print-block");
-  let html=`<h2 style="margin-bottom:4px">QCM SSIAP 1 — corrigé</h2>
+  let html=`<h2 style="margin-bottom:4px">QCM ${LEVELS[cfg.level].label} — corrigé</h2>
     <div style="color:#5b6470;margin-bottom:14px">${new Date().toLocaleDateString("fr-FR")} · ${quiz.items.length} questions · score ${good}/${scored||quiz.items.length}</div>`;
   quiz.items.forEach((it,i)=>{
     const chosen=new Set(quiz.answers[i]||[]);
@@ -276,15 +318,23 @@ function applyFormatUI(){
   $("#len-field").classList.toggle("hidden", exam);
   $("#exam-intro").classList.toggle("hidden", !exam);
   $("#fmt-hint").classList.toggle("hidden", exam);
+  $("#exam-count").textContent = examCount();
+  $("#fmt-exam-btn").textContent = `Examen blanc (${examCount()})`;
   $("#btn-generate").textContent = exam ? "Commencer l'examen" : "Générer le QCM";
   updatePoolHint();
 }
 function init(){
+  refreshPool();
   bindSeg("#len-seg","len",v=>v);
+  $$("#lvl-seg button").forEach(b=>{
+    b.onclick=()=>{ cfg.level=parseInt(b.dataset.lvl,10); cfg.theme="all"; applyLevelUI(); applyFormatUI(); };
+  });
+  $("#theme-sel").onchange=e=>{ cfg.theme=e.target.value; refreshPool(); updatePoolHint(); };
   $$("#fmt-seg button").forEach(b=>{
     b.onclick=()=>{ $$("#fmt-seg button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
       cfg.format=b.dataset.fmt; applyFormatUI(); };
   });
+  applyLevelUI();
   applyFormatUI();
   $("#btn-generate").onclick=startQuiz;
   $("#btn-restart").onclick=()=>{ show("screen-home"); };
@@ -293,7 +343,7 @@ function init(){
     if(quiz){ clearInterval(quiz.timer); }
     cfg.format="revision"; $$("#fmt-seg button").forEach(x=>x.classList.toggle("on",x.dataset.fmt==="revision"));
     applyFormatUI(); show("screen-home"); };
-  console.log(`QCM SSIAP 1 — ${QUESTIONS.length} questions, ${READY.length} avec correction.`);
+  console.log(`QCM — SSIAP 1 : ${POOLS[1].length} questions · SSIAP 2 : ${POOLS[2].length} questions.`);
 }
 
 /* ---- accès apprenants par lien signé (voir access.js) ---- */

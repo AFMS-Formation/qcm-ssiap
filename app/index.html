@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QCM SSIAP 1 — Entraînement</title>
+<title>QCM SSIAP — Entraînement</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 <header class="topbar no-print">
   <div class="brand">
     <span class="logo">S</span>
-    <div>QCM SSIAP&nbsp;1<small>Entraînement Service de Sécurité Incendie et d'Assistance à Personnes</small></div>
+    <div>QCM <span class="lvl-name">SSIAP 1</span><small>Entraînement Service de Sécurité Incendie et d'Assistance à Personnes</small></div>
   </div>
   <a class="ghost-link" id="nav-home" href="#">Accueil</a>
 </header>
@@ -33,10 +33,23 @@
     <p class="subtitle">Une ou plusieurs bonnes réponses par question · 60&nbsp;secondes par question · pas de retour en arrière.</p>
 
     <div class="field">
+      <label>Niveau</label>
+      <div class="seg" id="lvl-seg">
+        <button data-lvl="1" class="on">SSIAP 1</button>
+        <button data-lvl="2">SSIAP 2</button>
+      </div>
+    </div>
+
+    <div class="field hidden" id="theme-field">
+      <label>Thème</label>
+      <select id="theme-sel" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:14px;background:var(--surface)"></select>
+    </div>
+
+    <div class="field">
       <label>Format</label>
       <div class="seg" id="fmt-seg">
         <button data-fmt="revision" class="on">Révision libre</button>
-        <button data-fmt="examen">Examen blanc (30)</button>
+        <button data-fmt="examen" id="fmt-exam-btn">Examen blanc (30)</button>
       </div>
       <div class="hint" id="fmt-hint">Choisis le nombre de questions.</div>
     </div>
@@ -44,8 +57,8 @@
     <div id="exam-intro" class="hidden">
       <div class="exam-note">
         <h2>Mode examen blanc</h2>
-        <p>Tu vas passer un QCM dans les conditions de l'examen SSIAP&nbsp;1&nbsp;:
-        <b>30 questions</b> tirées au hasard dans la banque.</p>
+        <p>Tu vas passer un QCM dans les conditions de l'examen <span class="lvl-name">SSIAP 1</span>&nbsp;:
+        <b><span id="exam-count">30</span> questions</b> tirées au hasard dans la banque.</p>
         <ul>
           <li><b>60 secondes</b> par question (le temps écoulé vaut réponse manquée).</li>
           <li><b>Une ou plusieurs</b> bonnes réponses par question&nbsp;: coche toutes les bonnes.</li>
@@ -69,7 +82,7 @@
     </div>
 
     <button class="btn btn-primary" id="btn-generate">Générer le QCM</button>
-    <p class="foot-note">Basé sur la banque de questions SSIAP&nbsp;1.</p>
+    <p class="foot-note">Basé sur la banque de questions <span class="lvl-name">SSIAP 1</span>.</p>
   </section>
 
   <!-- ======================= QUIZ ======================= -->
@@ -125,8 +138,10 @@
   </div>
 </div>
 
-<script src="questions.js"></script>
-<script src="answers.js"></script>
+<script src="data/ssiap1/questions-ssiap1.js"></script>
+<script src="data/ssiap1/answers-ssiap1.js"></script>
+<script src="data/ssiap2/questions-ssiap2.js"></script>
+<script src="data/ssiap2/answers-ssiap2.js"></script>
 <script src="access-config.js"></script>
 <script src="access.js"></script>
 <script src="app.js"></script>

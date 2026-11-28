@@ -1,4 +1,4 @@
-# QCM SSIAP 1 — Générateur de QCM d'entraînement
+# QCM SSIAP 1 & SSIAP 2 — Générateur de QCM d'entraînement
 
 Application web qui génère des **QCM (Questionnaires à Choix Multiple)** d'entraînement au
 **SSIAP 1** (Service de Sécurité Incendie et d'Assistance à Personnes — niveau 1), à partir
@@ -33,20 +33,22 @@ d'une banque de questions issue des supports de formation AFMS.
 ## 🗂️ Structure du dépôt
 
 ```
-qcm-ssiap1/
-├── app/                  ← LE SITE (dossier publié par Cloudflare Pages)
-│   ├── index.html        ← le quiz (apprenants)
-│   ├── admin.html        ← la console formateur (réponses + génération de liens)
-│   ├── app.js            ← moteur du quiz (multi-réponses)
-│   ├── admin.js          ← console formateur
-│   ├── styles.css
-│   ├── questions.js      ← la banque de questions
-│   ├── answers.js        ← ⭐ LA CLÉ DE CORRECTION (bonnes réponses + justifications) — le fichier qu'on met à jour
-│   ├── access.js         ← génération / vérification des liens d'accès signés
-│   ├── access-config.js  ← réglages d'accès (activation, secret, durée = 12 jours)
-│   ├── admin-config.js   ← mot de passe (haché) de la console formateur
-│   ├── admin-setup.html  ← pour changer le mot de passe de la console
-│   └── _headers          ← empêche le cache de figer les mises à jour
+qcm-ssiap1/                       ← un seul dépôt, DEUX formations : SSIAP 1 et SSIAP 2
+├── app/                          ← LE SITE (dossier publié par Cloudflare Pages)
+│   ├── index.html                ← le quiz (apprenants) : onglets SSIAP 1 / SSIAP 2
+│   ├── admin.html                ← la console formateur : onglets SSIAP 1 / SSIAP 2
+│   ├── app.js  admin.js  styles.css   ← le moteur, COMMUN aux deux formations (aucune question dedans)
+│   ├── data/                     ← ⭐ LES DONNÉES, un dossier par formation
+│   │   ├── ssiap1/
+│   │   │   ├── questions-ssiap1.js    ← banque de questions SSIAP 1
+│   │   │   └── answers-ssiap1.js      ← clé de correction SSIAP 1 — le fichier qu'on met à jour
+│   │   ├── ssiap2/
+│   │   │   ├── questions-ssiap2.js    ← banque de questions SSIAP 2 (avec thèmes)
+│   │   │   └── answers-ssiap2.js      ← clé de correction SSIAP 2 — le fichier qu'on met à jour
+│   │   └── README.md
+│   ├── access.js  access-config.js    ← liens d'accès signés (12 jours), valables pour les deux niveaux
+│   ├── admin-config.js  admin-setup.html  ← mot de passe (haché) de la console formateur
+│   └── _headers                  ← empêche le cache de figer les mises à jour (/data/*)
 ├── README.md
 ├── DEPLOIEMENT.md        ← 🚀 mise en ligne GitHub + Cloudflare (à faire une fois)
 └── GUIDE_FORMATEUR.md    ← 🔄 quotidien du formateur (liens d'accès + mise à jour des réponses)
@@ -69,8 +71,8 @@ clic pour (dé)cocher les bonnes réponses, double-clic pour corriger un texte,
 
 👉 Procédure complète (édition → export → publication) : **[GUIDE_FORMATEUR.md](GUIDE_FORMATEUR.md)**
 
-En résumé : *modifier dans la console → « Exporter answers.js » → déposer ce fichier sur GitHub
-(dossier `app/`) → Cloudflare republie automatiquement en ~1 min.*
+En résumé : *modifier dans la console → « Exporter la clé SSIAP 1 / SSIAP 2 » → déposer ce fichier sur GitHub
+(dossier `app/data/ssiap1/` ou `app/data/ssiap2/`) → Cloudflare republie automatiquement en ~1 min.*
 
 ## 🚀 Déploiement (une seule fois)
 
@@ -79,10 +81,10 @@ GitHub + Cloudflare Pages, étapes détaillées : **[DEPLOIEMENT.md](DEPLOIEMENT
 ## 🧠 Comment ça marche (l'essentiel)
 
 - **Pas de serveur.** L'app tourne dans le navigateur. La « base » des bonnes réponses est le
-  fichier **`app/answers.js`** — c'est le **seul** fichier à mettre à jour pour changer une
-  correction, ajouter ou supprimer une question.
-- **Publier une mise à jour = remplacer `app/answers.js`** sur GitHub → Cloudflare redéploie tout seul.
-- `answers.js` : `answer` est une **liste** d'index (0-based) car un QCM peut avoir **plusieurs** bonnes réponses.
+  fichier **`answers-ssiap1.js`** (SSIAP 1) ou **`answers-ssiap2.js`** (SSIAP 2), dans `app/data/` — c'est le **seul** fichier à mettre à jour
+  pour changer une correction, ajouter ou supprimer une question de ce niveau.
+- **Publier une mise à jour = remplacer `app/data/ssiapN/answers-ssiapN.js`** sur GitHub → Cloudflare redéploie tout seul.
+- `answers-ssiapN.js` : `answer` est une **liste** d'index (0-based) car un QCM peut avoir **plusieurs** bonnes réponses.
   Il peut aussi contenir des questions ajoutées à la main et des suppressions (`{ "deleted": true }`).
 - Les bonnes réponses sont dans un fichier public : visibles par qui inspecte le code source
   (normal pour un outil d'entraînement, où la correction est de toute façon affichée).

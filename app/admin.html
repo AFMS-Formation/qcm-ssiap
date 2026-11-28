@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QCM SSIAP 1 — Console formateur</title>
+<title>QCM SSIAP — Console formateur</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -53,8 +53,8 @@
   </div>
   <div class="btn-row">
     <button class="btn btn-ghost" id="btn-new" style="padding:9px 14px;font-size:13px">＋ Nouvelle question</button>
-    <button class="btn btn-ghost" id="btn-export" style="padding:9px 14px;font-size:13px">Exporter answers.js</button>
-    <button class="btn btn-ghost" id="btn-reload" style="padding:9px 14px;font-size:13px" title="Recharge les données depuis le fichier answers.js publié (vide le cache local de ce navigateur)">🔄 Recharger depuis le fichier</button>
+    <button class="btn btn-ghost" id="btn-export" style="padding:9px 14px;font-size:13px">Exporter la clé SSIAP 1</button>
+    <button class="btn btn-ghost" id="btn-reload" style="padding:9px 14px;font-size:13px" title="Recharge les données depuis le fichier de corrections publié (answers-ssiap1.js ou answers-ssiap2.js) (vide le cache local de ce navigateur)">🔄 Recharger depuis le fichier</button>
   </div>
 </div>
 
@@ -81,6 +81,11 @@
     </div>
   </div>
 
+  <div class="seg" id="lvl-seg" style="margin-bottom:14px" title="Chaque onglet a sa propre banque : ajouts, suppressions et corrections ne touchent que le niveau choisi">
+    <button data-lvl="1" class="on">SSIAP 1</button>
+    <button data-lvl="2">SSIAP 2</button>
+  </div>
+
   <div class="jump" style="margin-bottom:14px;flex-wrap:wrap">
     <button class="btn btn-ghost" id="prev" style="padding:8px 14px" title="Question précédente (←)">←</button>
     <input id="goto" type="number" min="1" style="width:70px;border:1px solid var(--line);border-radius:9px;padding:8px" />
@@ -105,6 +110,10 @@
     <label style="font-size:12px;color:var(--ink-soft)">Intitulé (éditable — corrige l'orthographe ici)</label>
     <div id="q-text" class="question" contenteditable="true" spellcheck="true"
          style="margin:4px 0 16px;border:1px dashed var(--line);border-radius:8px;padding:8px 10px;outline:none">…</div>
+    <div id="theme-row" style="display:none;margin:0 0 14px">
+      <label style="font-size:12px;color:var(--ink-soft)">Thème du programme</label><br>
+      <select id="q-theme" style="border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-family:inherit;font-size:13.5px;max-width:100%"></select>
+    </div>
     <div style="font-size:12px;color:var(--ink-soft);margin-bottom:6px">Coche <b>toutes</b> les bonnes réponses (clic pour (dé)cocher).</div>
     <div id="q-options"></div>
 
@@ -136,8 +145,10 @@
   </form>
 </div>
 
-<script src="questions.js"></script>
-<script src="answers.js"></script>
+<script src="data/ssiap1/questions-ssiap1.js"></script>
+<script src="data/ssiap1/answers-ssiap1.js"></script>
+<script src="data/ssiap2/questions-ssiap2.js"></script>
+<script src="data/ssiap2/answers-ssiap2.js"></script>
 <script src="admin-config.js"></script>
 <script src="access-config.js"></script>
 <script src="access.js"></script>

@@ -2,22 +2,30 @@
    Console formateur QCM SSIAP 1
    - questions : window.QCM_QUESTIONS · corrections : window.QCM_ANSWERS
    - answer = LISTE d'index (0-based) : clic sur une option = bascule bonne/pas bonne
-   - éditions en localStorage, export answers.js
+   - éditions en localStorage, export answers-ssiap1.js / answers-ssiap2.js (un fichier par niveau)
    - génération de liens d'accès uniques qui expirent (access.js)
    ============================================================ */
 (() => {
 "use strict";
-const Q = window.QCM_QUESTIONS || [];
-const SEED = window.QCM_ANSWERS || {};
-const LS_KEY = "qcm_ssiap1_answers_edits_v1";
 const LETTERS = ["1","2","3","4","5","6","7","8"];
-
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const asList=v=> v==null ? [] : (Array.isArray(v)? v.slice() : [v]);
 
-/* edits overlay */
-let edits = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+/* ---- deux niveaux, deux banques + deux sauvegardes locales SÉPARÉES ---- */
+const LEVELS = {
+  1: { label:"SSIAP 1", Q:window.QCM_QUESTIONS||[],  SEED:window.QCM_ANSWERS||{},
+       LS:"qcm_ssiap1_answers_edits_v1", CUSTOM:"qcm_ssiap1_custom_v1", DEL:"qcm_ssiap1_deleted_v1",
+       file:"answers-ssiap1.js", varName:"QCM_ANSWERS",  themes:[] },
+  2: { label:"SSIAP 2", Q:window.QCM2_QUESTIONS||[], SEED:window.QCM2_ANSWERS||{},
+       LS:"qcm_ssiap2_answers_edits_v1", CUSTOM:"qcm_ssiap2_custom_v1", DEL:"qcm_ssiap2_deleted_v1",
+       file:"answers-ssiap2.js", varName:"QCM2_ANSWERS", themes:window.QCM2_THEMES||[] },
+};
+let LV = 1;
+let Q, SEED, LS_KEY, CUSTOM_LS, DELETED_LS, edits, localCustom, CUSTOM_IDS, ALL, deletedSet, byId;
+
+function saveCustom(){ localStorage.setItem(CUSTOM_LS, JSON.stringify(localCustom)); }
+function saveDeleted(){ localStorage.setItem(DELETED_LS, JSON.stringify([...deletedSet])); }
 function record(id){ return Object.assign({}, SEED[id]||{}, edits[id]||{}); }
 function setField(id,k,v){
   edits[id] = Object.assign({}, edits[id]||{}, {[k]:v});
@@ -32,29 +40,30 @@ function toggleAnswer(id,i){
   setField(id,"answer",cur);
 }
 
-/* ---- questions personnalisées (ajoutées à la main) ---- */
-const CUSTOM_LS = "qcm_ssiap1_custom_v1";
-let localCustom = JSON.parse(localStorage.getItem(CUSTOM_LS) || "[]");
-function saveCustom(){ localStorage.setItem(CUSTOM_LS, JSON.stringify(localCustom)); }
-const knownIds = new Set(Q.map(q=>q.id));
-const seedCustom = Object.entries(SEED)
-  .filter(([id,a]) => !knownIds.has(id) && a.options && a.intitule && !a.deleted)
-  .map(([id,a]) => ({id, intitule:a.intitule, options:a.options.slice(), sources:["ajout manuel"]}));
-const customById = {};
-seedCustom.forEach(c => customById[c.id] = c);
-localCustom.forEach(c => customById[c.id] = c);
-localCustom = Object.values(customById);
-saveCustom();
-const CUSTOM_IDS = new Set(localCustom.map(c=>c.id));
-let ALL = Q.concat(localCustom);
-
-/* ---- questions supprimées ---- */
-const DELETED_LS = "qcm_ssiap1_deleted_v1";
-let deletedSet = new Set(JSON.parse(localStorage.getItem(DELETED_LS) || "[]"));
-Object.entries(SEED).forEach(([id,a]) => { if(a && a.deleted) deletedSet.add(id); });
-function saveDeleted(){ localStorage.setItem(DELETED_LS, JSON.stringify([...deletedSet])); }
-
-const byId = {}; ALL.forEach(q => byId[q.id] = q);
+function loadLevel(n){
+  LV = n;
+  const L = LEVELS[n];
+  Q = L.Q; SEED = L.SEED; LS_KEY = L.LS; CUSTOM_LS = L.CUSTOM; DELETED_LS = L.DEL;
+  edits = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+  /* questions personnalisées (ajoutées à la main) */
+  localCustom = JSON.parse(localStorage.getItem(CUSTOM_LS) || "[]");
+  const knownIds = new Set(Q.map(q=>q.id));
+  const seedCustom = Object.entries(SEED)
+    .filter(([id,a]) => !knownIds.has(id) && a.options && a.intitule && !a.deleted)
+    .map(([id,a]) => ({id, intitule:a.intitule, options:a.options.slice(), sources:["ajout manuel"]}));
+  const customById = {};
+  seedCustom.forEach(c => customById[c.id] = c);
+  localCustom.forEach(c => customById[c.id] = c);
+  localCustom = Object.values(customById);
+  saveCustom();
+  CUSTOM_IDS = new Set(localCustom.map(c=>c.id));
+  ALL = Q.concat(localCustom);
+  /* questions supprimées */
+  deletedSet = new Set(JSON.parse(localStorage.getItem(DELETED_LS) || "[]"));
+  Object.entries(SEED).forEach(([id,a]) => { if(a && a.deleted) deletedSet.add(id); });
+  byId = {}; ALL.forEach(q => byId[q.id] = q);
+}
+loadLevel(1);
 
 let order = [];
 let pos = 0;
@@ -91,8 +100,13 @@ function current(){ return order[pos]; }
 
 function render(){
   const q=current();
-  if(!q){ $("#q-src").textContent=""; $("#q-text").textContent="(aucune question ici)";
-    $("#q-options").innerHTML=""; renderProgress(); return; }
+  const L = LEVELS[LV];
+  $("#btn-export").textContent = "Exporter la clé "+L.label;
+  $$("#lvl-seg button").forEach(b=>b.classList.toggle("on", b.dataset.lvl===String(LV)));
+  if(!q){ $("#q-src").textContent=""; $("#q-text").textContent=`(aucune question ${L.label} ici — utilise « ＋ Nouvelle question »)`;
+    $("#q-options").innerHTML=""; $("#just").value=""; $("#theme-row").style.display="none";
+    $("#btn-del").style.display="none"; $("#btn-restore").style.display="none"; $("#goto").value="";
+    renderProgress(); return; }
   const r=record(q.id);
   const del = deletedSet.has(q.id);
   const ans = new Set(asList(r.answer));
@@ -138,11 +152,28 @@ function render(){
   });
 
   $("#just").value = r.justification||"";
+  // thème du programme (uniquement si le niveau en définit)
+  const themes = LEVELS[LV].themes||[];
+  $("#theme-row").style.display = themes.length ? "" : "none";
+  if(themes.length){
+    const ts=$("#q-theme");
+    ts.innerHTML = '<option value="">— non classé —</option>' + themes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("");
+    ts.value = r.theme || q.theme || "";
+  }
   const custom = CUSTOM_IDS.has(q.id);
   $("#btn-del").style.display = del ? "none" : "";
   $("#btn-restore").style.display = del ? "" : "none";
   $("#reset-text").style.display = (custom||del) ? "none" : "";
   renderProgress();
+}
+
+function setLevel(n){
+  if(n===LV) return;
+  loadLevel(n);
+  pos=0;
+  ["only-flagged","only-deleted"].forEach(k=>{ const c=$("#"+k); if(c) c.checked=false; });
+  $("#search").value=""; $("#search-count").textContent=""; searchHits=[]; searchPtr=-1; lastQuery="";
+  rebuildOrder(); render();
 }
 
 function go(delta){
@@ -195,7 +226,7 @@ function newQuestion(){
 function deleteCurrent(){ const q=current(); if(!q) return; deletedSet.add(q.id); saveDeleted(); rebuildOrder(); render(); }
 function restoreCurrent(){ const q=current(); if(!q) return; deletedSet.delete(q.id); saveDeleted(); rebuildOrder(); render(); }
 
-/* export answers.js */
+/* export answers-ssiap1.js / answers-ssiap2.js (un fichier par niveau) */
 function exportAnswers(){
   const out={};
   ALL.forEach(q=>{
@@ -204,18 +235,20 @@ function exportAnswers(){
     const r=record(q.id);
     const e=edits[q.id]||{};
     const ans=asList(r.answer);
-    if(!custom && ans.length===0 && !r.justification && !e.intitule && !e.options) return;
+    if(!custom && ans.length===0 && !r.justification && !e.intitule && !e.options && !e.theme) return;
     out[q.id]={};
     if(ans.length) out[q.id].answer=ans;
     if(r.justification) out[q.id].justification=r.justification;
+    if(r.theme) out[q.id].theme=r.theme;
     if(custom){ out[q.id].intitule = effIntitule(q); out[q.id].options = effOptions(q); }
     else { if(e.intitule) out[q.id].intitule=e.intitule; if(e.options) out[q.id].options=e.options; }
   });
-  const head = "// Clé de correction QCM SSIAP 1 — answer = LISTE d'index 0-based.\n"
+  const L = LEVELS[LV];
+  const head = "// Clé de correction QCM "+L.label+" — answer = LISTE d'index 0-based.\n"
              + "// Exporté depuis la console formateur le "+new Date().toLocaleString('fr-FR')+".\n";
-  const blob=new Blob([head+"window.QCM_ANSWERS = "+JSON.stringify(out,null,1)+";\n"],{type:"text/javascript"});
+  const blob=new Blob([head+"window."+L.varName+" = "+JSON.stringify(out,null,1)+";\n"],{type:"text/javascript"});
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob); a.download="answers.js"; a.click();
+  a.href=URL.createObjectURL(blob); a.download=L.file; a.click();
   URL.revokeObjectURL(a.href);
 }
 
@@ -264,13 +297,15 @@ function init(){
   $("#prev").onclick=()=>go(-1);
   $("#next").onclick=()=>go(1);
   $("#goto").onchange=e=>{ let v=parseInt(e.target.value,10); if(v>=1&&v<=order.length){pos=v-1;render();} };
-  $("#just").oninput=e=>setField(current().id,"justification",e.target.value);
-  $("#q-text").onblur=()=>{ const q=current(); const v=$("#q-text").textContent.trim();
+  $("#just").oninput=e=>{ if(current()) setField(current().id,"justification",e.target.value); };
+  $("#q-text").onblur=()=>{ const q=current(); if(!q) return; const v=$("#q-text").textContent.trim();
     if(v && v!==q.intitule) setField(q.id,"intitule",v); };
-  $("#reset-text").onclick=()=>{ const q=current();
+  $("#reset-text").onclick=()=>{ const q=current(); if(!q) return;
     const e=edits[q.id]||{}; delete e.intitule; delete e.options; edits[q.id]=e;
     localStorage.setItem(LS_KEY,JSON.stringify(edits)); render(); };
   $("#btn-export").onclick=exportAnswers;
+  $$("#lvl-seg button").forEach(b=>{ b.onclick=()=>setLevel(parseInt(b.dataset.lvl,10)); });
+  $("#q-theme").onchange=e=>{ const q=current(); if(q) setField(q.id,"theme",e.target.value); };
   $("#btn-reload").onclick=reloadFromFile;
   $("#btn-new").onclick=newQuestion;
   $("#btn-del").onclick=deleteCurrent;
@@ -289,13 +324,13 @@ function init(){
       return;
     }
     const k=e.key.toUpperCase();
-    if(LETTERS.includes(k)){ const i=LETTERS.indexOf(k); if(i<effOptions(current()).length){toggleAnswer(current().id,i);render();} }
+    if(LETTERS.includes(k) && current()){ const i=LETTERS.indexOf(k); if(i<effOptions(current()).length){toggleAnswer(current().id,i);render();} }
     else if(e.key==="ArrowLeft")go(-1);
     else if(e.key==="ArrowRight")go(1);
   });
 
   render();
-  console.log(`Console QCM SSIAP 1 — ${Q.length} questions.`);
+  console.log(`Console QCM — SSIAP 1 : ${LEVELS[1].Q.length} questions · SSIAP 2 : ${LEVELS[2].Q.length} questions.`);
 }
 
 /* ---- verrou mot de passe (SHA-256, côté navigateur) ---- */

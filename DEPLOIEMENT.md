@@ -1,7 +1,7 @@
 # Mise en ligne — GitHub + Cloudflare Pages (à faire une seule fois)
 
 Objectif : le QCM SSIAP 1 en ligne, avec des mises à jour possibles **par le formateur, sans code** :
-il exporte `answers.js` depuis la console, le dépose sur GitHub, et **Cloudflare republie tout seul**.
+il exporte le fichier de corrections de son niveau (`answers-ssiap1.js` ou `answers-ssiap2.js`) depuis la console, le dépose sur GitHub, et **Cloudflare republie tout seul**.
 
 > ⚠️ Projet **distinct** du TFP APS. Utilise un **dépôt GitHub dédié** (`qcm-ssiap1`) et un
 > **projet Cloudflare Pages dédié** : aucune confusion possible entre les deux formations.
@@ -33,15 +33,15 @@ il exporte `answers.js` depuis la console, le dépose sur GitHub, et **Cloudflar
    - **Quiz (apprenants)** : `https://qcm-ssiap1.pages.dev` (accessible **uniquement avec un lien** généré par le formateur)
    - **Console formateur** : `https://qcm-ssiap1.pages.dev/admin.html`
 
-> Le fichier `app/_headers` est lu automatiquement par Cloudflare Pages (empêche le cache de figer `answers.js`).
+> Le fichier `app/_headers` est lu automatiquement par Cloudflare Pages (empêche le cache de figer les fichiers de `data/`).
 
 ## Étape 3 — Préparer le formateur
 
-1. Renseigne les liens dans **[GUIDE_FORMATEUR.md](GUIDE_FORMATEUR.md)** (console + fichier `answers.js` sur GitHub).
+1. Renseigne les liens dans **[GUIDE_FORMATEUR.md](GUIDE_FORMATEUR.md)** (console + fichiers `answers-ssiapN.js` sur GitHub).
 2. Donne-lui le mot de passe de la console et, si besoin, l'accès au dépôt GitHub
    (**Settings → Collaborators**).
 
-À chaque dépôt d'un nouvel `answers.js` sur GitHub, Cloudflare Pages redéploie automatiquement.
+À chaque dépôt d'un nouvel `answers-ssiapN.js` sur GitHub, Cloudflare Pages redéploie automatiquement.
 
 ---
 
@@ -61,5 +61,5 @@ il exporte `answers.js` depuis la console, le dépose sur GitHub, et **Cloudflar
   tous les liens déjà distribués.
 
 ## Note
-- Les bonnes réponses sont dans un fichier public (`app/answers.js`) : visibles par qui inspecte le
+- Les bonnes réponses sont dans un fichier public (`app/data/…/answers-ssiapN.js`) : visibles par qui inspecte le
   code source. Normal pour un outil d'entraînement.
