@@ -1,9 +1,20 @@
 {
-  // Déploiement Cloudflare Workers (fichiers statiques) : le site est le dossier "app".
+  // Déploiement Cloudflare Workers : un Worker (worker.js) contrôle l'accès, puis sert les fichiers du dossier "app".
   // Le nom du Worker donne l'adresse : https://qcm-ssiap.<compte>.workers.dev
   "name": "qcm-ssiap",
+  "main": "worker.js",
   "compatibility_date": "2026-11-28",
   "assets": {
-    "directory": "./app"
-  }
+    "directory": "./app",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "LINK_DAYS": "12"   // durée de validité d'un lien d'accès apprenant, en jours
+  },
+  // Anti force brute sur le mot de passe de la console : 5 essais par minute et par adresse IP
+  "ratelimits": [
+    { "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ]
+  // Secrets à créer dans Cloudflare (jamais dans ce dépôt) : ADMIN_PASSWORD et ACCESS_SECRET — voir DEPLOIEMENT.md
 }

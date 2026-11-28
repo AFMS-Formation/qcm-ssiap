@@ -347,18 +347,6 @@ function init(){
   console.log(`QCM — SSIAP 1 : ${POOLS[1].length} questions · SSIAP 2 : ${POOLS[2].length} questions.`);
 }
 
-/* ---- accès apprenants par lien signé (voir access.js) ---- */
-async function accessCheck(){
-  const acfg = window.QCU_ACCESS || {};
-  if(!acfg.enabled) return true;
-  const lib = window.QCU_ACCESS_LIB;
-  if(!lib || !(window.crypto && crypto.subtle)) return true;
-  const urlTok = new URLSearchParams(location.search).get("acces");
-  return !!(urlTok && await lib.verifyToken(urlTok));
-}
-async function bootAccess(){
-  if(await accessCheck()){ init(); return; }
-  $("#gate").style.display = "flex";
-}
-document.addEventListener("DOMContentLoaded", bootAccess);
+/* ---- accès apprenants : contrôlé côté serveur (worker.js) — la page n'est servie qu'avec un lien valide ---- */
+document.addEventListener("DOMContentLoaded", init);
 })();

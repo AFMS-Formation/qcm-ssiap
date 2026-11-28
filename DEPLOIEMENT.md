@@ -1,65 +1,59 @@
-# Mise en ligne — GitHub + Cloudflare Pages (à faire une seule fois)
+# Mise en ligne — GitHub + Cloudflare Workers
 
-Objectif : le QCM SSIAP 1 en ligne, avec des mises à jour possibles **par le formateur, sans code** :
-il exporte le fichier de corrections de son niveau (`answers-ssiap1.js` ou `answers-ssiap2.js`) depuis la console, le dépose sur GitHub, et **Cloudflare republie tout seul**.
+Le site est un **Worker Cloudflare** (`worker.js`) qui contrôle l'accès puis sert les fichiers du dossier `app/`.
+Le formateur met à jour les questions **sans code** : il exporte le fichier de corrections de son niveau
+(`answers-ssiap1.js` ou `answers-ssiap2.js`) depuis la console, le dépose sur GitHub, et **Cloudflare republie tout seul**.
 
-> ⚠️ Projet **distinct** du TFP APS. Utilise un **dépôt GitHub dédié** (`qcm-ssiap1`) et un
-> **projet Cloudflare Pages dédié** : aucune confusion possible entre les deux formations.
-
----
-
-## Étape 1 — Mettre ce dossier sur GitHub
-
-1. Crée un dépôt **`qcm-ssiap1`** (sur le même compte/organisation que `qcu-afms`, ou un autre — au choix).
-2. Depuis le dossier `qcm-ssiap1/` :
-   ```bash
-   git init
-   git add .
-   git commit -m "QCM SSIAP 1 — version initiale"
-   git branch -M main
-   git remote add origin https://github.com/<COMPTE-OU-ORG>/qcm-ssiap1.git
-   git push -u origin main
-   ```
-
-## Étape 2 — Brancher Cloudflare Pages
-
-1. Sur **dash.cloudflare.com** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Choisis le dépôt **`qcm-ssiap1`**.
-3. Réglages de build :
-   - **Framework preset** : *None*
-   - **Build command** : *(laisser vide)*
-   - **Build output directory** : **`app`**
-4. **Save and Deploy**. Tu obtiens une URL, ex. `https://qcm-ssiap1.pages.dev`.
-   - **Quiz (apprenants)** : `https://qcm-ssiap1.pages.dev` (accessible **uniquement avec un lien** généré par le formateur)
-   - **Console formateur** : `https://qcm-ssiap1.pages.dev/admin.html`
-
-> Le fichier `app/_headers` est lu automatiquement par Cloudflare Pages (empêche le cache de figer les fichiers de `data/`).
-
-## Étape 3 — Préparer le formateur
-
-1. Renseigne les liens dans **[GUIDE_FORMATEUR.md](GUIDE_FORMATEUR.md)** (console + fichiers `answers-ssiapN.js` sur GitHub).
-2. Donne-lui le mot de passe de la console et, si besoin, l'accès au dépôt GitHub
-   (**Settings → Collaborators**).
-
-À chaque dépôt d'un nouvel `answers-ssiapN.js` sur GitHub, Cloudflare Pages redéploie automatiquement.
+> ⚠️ Projet **distinct** du TFP APS (dépôt et Worker séparés) : aucune confusion possible entre les deux formations.
 
 ---
 
-## Mot de passe de la console formateur
+## Étape 1 — Le dépôt GitHub
 
-`admin.html` est protégée par un **mot de passe** (verrou côté navigateur, haché SHA-256).
-- **Par défaut : `afms-formateur`** — à **changer**.
-- **Pour le changer** : ouvre `…/admin-setup.html`, tape le nouveau mot de passe, copie la ligne
-  obtenue et remplace la ligne dans `app/admin-config.js`, puis republie (dépose le fichier sur GitHub).
+Dépôt `AFMS-Formation/qcm-ssiap`, branche `main`. Chaque push sur `main` redéploie le site.
 
-## Accès apprenants (liens qui expirent)
+## Étape 2 — Le Worker Cloudflare
 
-- Réglé dans `app/access-config.js` : `enabled: true`, `linkDays: 12`, `secret: <propre au SSIAP 1>`.
-- Le formateur génère les liens depuis la console (voir GUIDE_FORMATEUR.md). Chaque lien est **unique**
-  et **valable 12 jours**.
-- ⚠️ Ne **jamais** réutiliser le `secret` du TFP APS ici (il est déjà différent). Le changer invalide
-  tous les liens déjà distribués.
+1. **dash.cloudflare.com** → **Workers & Pages** → **Create application** → **Import a repository** → dépôt `qcm-ssiap`.
+2. **Project name** : `qcm-ssiap`. **Build command** : vide. **Deploy command** : `npx wrangler deploy` (valeur par défaut).
+   Tout le reste (`worker.js`, dossier `app`, durée des liens…) est lu dans **`wrangler.jsonc`**.
+3. Adresse obtenue : `https://qcm-ssiap.accueil-ae4.workers.dev`
+   - **Quiz (apprenants)** : accessible **uniquement avec un lien** généré par le formateur
+   - **Console formateur** : `https://qcm-ssiap.accueil-ae4.workers.dev/admin.html` (mot de passe)
+
+## Étape 3 — Les deux secrets (obligatoire)
+
+Tant qu'ils ne sont pas créés, le site **reste fermé** (message « Configuration incomplète »).
+
+Dans Cloudflare : **Workers & Pages → `qcm-ssiap` → Settings → Variables and Secrets → Add**, type **Secret** :
+
+| Nom | Valeur |
+|---|---|
+| `ADMIN_PASSWORD` | le mot de passe de la console formateur (au choix) |
+| `ACCESS_SECRET` | une longue chaîne aléatoire qui signe les liens d'accès — à générer avec `openssl rand -hex 32` dans un Terminal |
+
+Puis **Deploy** pour appliquer. Ces valeurs ne sont **jamais** dans le dépôt GitHub.
+
+- **Changer le mot de passe** : modifier `ADMIN_PASSWORD` (Settings → Variables and Secrets) puis redéployer. Aucun fichier à toucher.
+- **Invalider tous les liens déjà distribués** (par ex. en cas de fuite) : changer `ACCESS_SECRET`.
+- **Durée de validité des liens** : `LINK_DAYS` dans `wrangler.jsonc` (12 jours).
+
+## Comment l'accès est protégé
+
+- **Apprenants** : le lien `…/?acces=JETON` est vérifié par le serveur (signature + date d'expiration). S'il est valide,
+  le serveur pose un cookie et le site s'ouvre ; sinon la page « 🔒 Accès réservé » s'affiche et **aucun fichier** (questions,
+  réponses, scripts) n'est servi.
+- **Formateurs** : tout `/admin*` demande le mot de passe, vérifié par le serveur (5 essais par minute et par adresse IP).
+  Le bouton « Générer un lien d'accès » appelle le serveur : le secret de signature ne quitte jamais Cloudflare.
+- Le mot de passe et le secret **ne doivent pas** être écrits dans ce dépôt (il est public).
+
+## Tester en local (facultatif)
+
+```bash
+printf 'ADMIN_PASSWORD=essai\nACCESS_SECRET=essai-local-long-0123456789\n' > .dev.vars   # fichier ignoré par Git
+npx wrangler dev          # puis http://127.0.0.1:8787
+```
 
 ## Note
-- Les bonnes réponses sont dans un fichier public (`app/data/…/answers-ssiapN.js`) : visibles par qui inspecte le
-  code source. Normal pour un outil d'entraînement.
+- Les bonnes réponses sont dans des fichiers `app/data/…/answers-ssiapN.js` : une fois un lien valide, elles sont lisibles par
+  qui inspecte le code source. Normal pour un outil d'entraînement où la correction est de toute façon affichée.

@@ -2,8 +2,9 @@
 
 Tout se pilote depuis la **console formateur**, sans toucher au code.
 
-- **Console** : `⟨URL du site⟩/admin.html` (ex. `https://qcm-ssiap1.pages.dev/admin.html`)
-- **Mot de passe** : `afms-formateur` (à changer — voir DEPLOIEMENT.md)
+- **Console** : `⟨URL du site⟩/admin.html` (ex. `https://qcm-ssiap.accueil-ae4.workers.dev/admin.html`)
+- **Mot de passe** : celui qui t'a été communiqué (il n'est écrit nulle part dans ce dépôt). Une page de connexion s'affiche ;
+  la session reste ouverte 12 heures.
 
 ---
 
@@ -14,7 +15,8 @@ Tout se pilote depuis la **console formateur**, sans toucher au code.
 3. **Copie le lien** et envoie-le aux apprenants (mail, groupe, QR code…).
 
 - Chaque clic génère un **lien unique**, **valable 12 jours**.
-- Sans lien valide, la page du quiz affiche « 🔒 Accès réservé ».
+- Sans lien valide, la page du quiz affiche « 🔒 Accès réservé » et **aucune donnée n'est servie**.
+- Le lien est vérifié par le serveur : un lien expiré, modifié ou inventé est refusé.
 - Tu peux générer autant de liens que tu veux (par session, par groupe…).
 
 ## 2) Corriger / compléter les réponses
@@ -49,5 +51,6 @@ ajouter, supprimer ou corriger une question dans un onglet **ne touche jamais l'
 ## 4) Bon à savoir
 
 - Le lien du quiz et celui de la console sont **volontairement séparés** : la console n'est liée nulle part depuis le quiz.
-- Le mot de passe de la console est un verrou « anti-curieux ». La vraie protection reste ton compte GitHub (seul lui peut publier).
+- Le mot de passe de la console est vérifié par le serveur Cloudflare (pas dans le navigateur). Pour le changer : voir DEPLOIEMENT.md → « Les deux secrets ».
+- Seul ton compte GitHub peut **publier** des modifications de questions.
 - **Ne mélange pas avec le TFP APS** : ce dépôt et ce site ne concernent que le **SSIAP 1 et le SSIAP 2**.

@@ -4,8 +4,8 @@ Application web qui génère des **QCM (Questionnaires à Choix Multiple)** d'en
 **SSIAP 1** (Service de Sécurité Incendie et d'Assistance à Personnes — niveau 1), à partir
 d'une banque de questions issue des supports de formation AFMS.
 
-> Site statique, sans serveur ni base de données. Chaque visiteur génère **son propre QCM**
-> (tirage aléatoire) directement dans son navigateur.
+> Site statique servi par un petit **Worker Cloudflare** qui contrôle l'accès (liens signés pour les apprenants, mot de passe pour
+> les formateurs). Pas de base de données : chaque visiteur génère **son propre QCM** (tirage aléatoire) dans son navigateur.
 
 > ℹ️ **Ne pas confondre avec le TFP APS.** Ce dépôt ne contient **que** le SSIAP 1.
 > Le QCU du TFP APS est un projet **séparé** (dépôt `qcu-afms`). Rien n'est partagé entre les deux :
@@ -17,8 +17,8 @@ d'une banque de questions issue des supports de formation AFMS.
 
 | | Lien | Pour qui |
 |---|---|---|
-| **Quiz** | https://qcm-ssiap1.pages.dev | Les candidats / apprenants (**accès via un lien** généré par le formateur) |
-| **Console formateur** | https://qcm-ssiap1.pages.dev/admin.html | Le formateur (réponses + génération des liens d'accès) |
+| **Quiz** | https://qcm-ssiap.accueil-ae4.workers.dev | Les candidats / apprenants (**accès via un lien** généré par le formateur) |
+| **Console formateur** | https://qcm-ssiap.accueil-ae4.workers.dev/admin.html | Le formateur (réponses + génération des liens d'accès) |
 
 ## ✨ Ce que fait l'app
 
@@ -33,8 +33,8 @@ d'une banque de questions issue des supports de formation AFMS.
 ## 🗂️ Structure du dépôt
 
 ```
-qcm-ssiap1/                       ← un seul dépôt, DEUX formations : SSIAP 1 et SSIAP 2
-├── app/                          ← LE SITE (dossier publié par Cloudflare Pages)
+qcm-ssiap/                        ← un seul dépôt, DEUX formations : SSIAP 1 et SSIAP 2
+├── app/                          ← LE SITE (dossier servi par le Worker)
 │   ├── index.html                ← le quiz (apprenants) : onglets SSIAP 1 / SSIAP 2
 │   ├── admin.html                ← la console formateur : onglets SSIAP 1 / SSIAP 2
 │   ├── app.js  admin.js  styles.css   ← le moteur, COMMUN aux deux formations (aucune question dedans)
@@ -46,9 +46,10 @@ qcm-ssiap1/                       ← un seul dépôt, DEUX formations : SSIAP 1
 │   │   │   ├── questions-ssiap2.js    ← banque de questions SSIAP 2 (avec thèmes)
 │   │   │   └── answers-ssiap2.js      ← clé de correction SSIAP 2 — le fichier qu'on met à jour
 │   │   └── README.md
-│   ├── access.js  access-config.js    ← liens d'accès signés (12 jours), valables pour les deux niveaux
-│   ├── admin-config.js  admin-setup.html  ← mot de passe (haché) de la console formateur
-│   └── _headers                  ← empêche le cache de figer les mises à jour (/data/*)
+│   ├── select.js  assets/        ← menu déroulant, logo
+│   └── _headers
+├── worker.js                     ← 🔐 contrôle d'accès côté serveur (liens apprenants + mot de passe formateur)
+├── wrangler.jsonc                ← config du Worker Cloudflare (dossier servi, durée des liens…)
 ├── README.md
 ├── DEPLOIEMENT.md        ← 🚀 mise en ligne GitHub + Cloudflare (à faire une fois)
 └── GUIDE_FORMATEUR.md    ← 🔄 quotidien du formateur (liens d'accès + mise à jour des réponses)
@@ -59,9 +60,10 @@ qcm-ssiap1/                       ← un seul dépôt, DEUX formations : SSIAP 1
 Le quiz est protégé : il faut un **lien signé** pour y entrer.
 Le formateur génère ce lien depuis la console (`/admin.html` → « Générer un lien d'accès »).
 
-- Chaque lien est **unique** et **valable 12 jours** (réglage dans `app/access-config.js` : `linkDays`).
+- Chaque lien est **unique** et **valable 12 jours** (réglage : `LINK_DAYS` dans `wrangler.jsonc`).
+- Le lien est vérifié **par le serveur** ; sans lien valide, aucun fichier du quiz n'est servi.
 - Sans lien valide, la page affiche « 🔒 Accès réservé ».
-- Le secret de signature est **propre au SSIAP 1** : un lien du TFP APS ne fonctionne pas ici, et inversement.
+- Le secret de signature (`ACCESS_SECRET`) est **propre à ce site**, stocké dans Cloudflare (jamais dans le dépôt) : un lien du TFP APS ne fonctionne pas ici, et inversement.
 
 ## 🔄 Mettre à jour les questions / réponses
 
@@ -76,17 +78,17 @@ En résumé : *modifier dans la console → « Exporter la clé SSIAP 1 / SSIAP 
 
 ## 🚀 Déploiement (une seule fois)
 
-GitHub + Cloudflare Pages, étapes détaillées : **[DEPLOIEMENT.md](DEPLOIEMENT.md)**
+GitHub + Cloudflare Workers + secrets, étapes détaillées : **[DEPLOIEMENT.md](DEPLOIEMENT.md)**
 
 ## 🧠 Comment ça marche (l'essentiel)
 
-- **Pas de serveur.** L'app tourne dans le navigateur. La « base » des bonnes réponses est le
+- **Pas de base de données.** L'app tourne dans le navigateur (le Worker ne fait que l'accès). La « base » des bonnes réponses est le
   fichier **`answers-ssiap1.js`** (SSIAP 1) ou **`answers-ssiap2.js`** (SSIAP 2), dans `app/data/` — c'est le **seul** fichier à mettre à jour
   pour changer une correction, ajouter ou supprimer une question de ce niveau.
 - **Publier une mise à jour = remplacer `app/data/ssiapN/answers-ssiapN.js`** sur GitHub → Cloudflare redéploie tout seul.
 - `answers-ssiapN.js` : `answer` est une **liste** d'index (0-based) car un QCM peut avoir **plusieurs** bonnes réponses.
   Il peut aussi contenir des questions ajoutées à la main et des suppressions (`{ "deleted": true }`).
-- Les bonnes réponses sont dans un fichier public : visibles par qui inspecte le code source
+- Les bonnes réponses sont lisibles par qui a un lien valide et inspecte le code source
   (normal pour un outil d'entraînement, où la correction est de toute façon affichée).
 
 ---

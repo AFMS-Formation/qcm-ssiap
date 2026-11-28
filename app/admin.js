@@ -268,31 +268,31 @@ function reloadFromFile(){
 }
 
 function renderAccessCodes(){
-  const lib=window.QCU_ACCESS_LIB, cfg=window.QCU_ACCESS||{};
-  if(!lib || !cfg.enabled || !(window.crypto&&crypto.subtle)){
-    // accès désactivé : on l'indique clairement
-    const box=$("#access-codes"); if(box){ box.style.display="block";
-      box.innerHTML='<b style="color:var(--accent)">🔑 Accès apprenants</b> '
-        +'<span style="color:var(--ink-soft)">— désactivé (accès libre). Pour exiger un lien, mets '
-        +'<code>enabled:true</code> dans <code>access-config.js</code>.</span>'; }
-    return;
-  }
-  const days = cfg.linkDays || 26;
-  $("#access-days").textContent = days;
-  $("#access-codes").style.display="block";
+  // Les liens d'accès sont générés PAR LE SERVEUR (/api/link) : le secret de signature ne quitte jamais Cloudflare.
+  const box=$("#access-codes"); if(!box) return;
+  box.style.display="block";
+  fetch("/api/config",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).then(c=>{ if(c&&c.days) $("#access-days").textContent=c.days; }).catch(()=>{});
   $("#gen-access").onclick = async () => {
-    const r = await lib.generateLink(days);
-    $("#access-link").value = r.link;
-    $("#access-exp").textContent = "valable jusqu'au " + lib.dayToDate(r.expiryDay-1).toLocaleDateString('fr-FR');
-    $("#access-out").style.display = "block";
-    $("#copied-link").style.display = "none";
-    $("#access-link").focus(); $("#access-link").select();
+    const btn=$("#gen-access"); btn.disabled=true;
+    try{
+      const r = await fetch("/api/link",{method:"POST",credentials:"same-origin",headers:{"X-Requested-With":"qcm"}});
+      if(r.status===401){ location.href="/admin.html"; return; }
+      const d = await r.json();
+      if(!r.ok) throw new Error(d.error||"Erreur");
+      $("#access-link").value = d.link;
+      $("#access-exp").textContent = "valable jusqu'au " + new Date(d.expires).toLocaleDateString('fr-FR');
+      $("#access-out").style.display = "block";
+      $("#copied-link").style.display = "none";
+      $("#access-link").focus(); $("#access-link").select();
+    }catch(e){ alert("Impossible de générer le lien : "+e.message); }
+    finally{ btn.disabled=false; }
   };
   $("#copy-link").onclick = () => {
     const i=$("#access-link"); i.select();
     navigator.clipboard.writeText(i.value).then(()=>{ $("#copied-link").style.display="inline"; });
   };
 }
+
 function init(){
   renderAccessCodes();
   $("#prev").onclick=()=>go(-1);
@@ -334,22 +334,6 @@ function init(){
   console.log(`Console QCM — SSIAP 1 : ${LEVELS[1].Q.length} questions · SSIAP 2 : ${LEVELS[2].Q.length} questions.`);
 }
 
-/* ---- verrou mot de passe (SHA-256, côté navigateur) ---- */
-async function _sha256(s){
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-}
-function bootGate(){
-  const hash = window.QCU_ADMIN_HASH || "";
-  const authed = sessionStorage.getItem('qcm_ssiap1_admin_ok') === '1';
-  if(!hash || authed || !(window.crypto && crypto.subtle)){ init(); return; }
-  const gate = $("#gate"); gate.style.display = 'flex'; $("#gate-pass").focus();
-  $("#gate-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const h = await _sha256($("#gate-pass").value);
-    if(h === hash){ sessionStorage.setItem('qcm_ssiap1_admin_ok','1'); gate.style.display='none'; init(); }
-    else { $("#gate-err").style.display='block'; $("#gate-pass").value=''; $("#gate-pass").focus(); }
-  };
-}
-document.addEventListener("DOMContentLoaded", bootGate);
+/* ---- accès formateur : mot de passe vérifié côté serveur (worker.js) ---- */
+document.addEventListener("DOMContentLoaded", init);
 })();
